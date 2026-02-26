@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <link rel="stylesheet" href= "./CSS/bootstrap.min.css">
+    <style>
+
+        :root {
+            --high-prio: red;
+            --medium-prio: orange;
+            --low-prio: green;
+            }
+
+        .main-card {
+            background-color: rgb(255, 255, 255);
+            border: none;
+        }
+
+        .task-input {
+            background-color: rgb(249, 248, 252);
+            padding: 20px 0px;
+            border-left: 10px solid cyan;
+            border-radius: 20px;
+
+        }
+
+        .btn-task {
+            border-radius: 15px;
+            background-color: aqua;
+
+        }
+
+        .note-section {
+            width: 93%;
+            padding-left: 65px;
+            border-radius: 20px;
+            border: none;
+
+        }
+
+        .task-list-container {
+            background-color: rgba(247, 247, 248, 0.895);
+            border-radius: 15px;
+            margin-left: 23px;
+
+        }
+
+        .completed-task-container {
+            background-color: rgba(127, 188, 178, 0.329);
+            border-radius: 15px;
+            margin-right: 23px;
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <div class="card main-card g-2">
+        <h2 class="text-info text-center p-4">My Tasks 🗓️</h2>
+            <div class="container">
+                <div class="task-input">
+                    <div class="row justify-content-center p-4">
+                        <div class="col-md-3">
+                            <input type="text" placeholder="Enter the task name" id="task-text" class="form-control">
+
+                        </div>
+
+                        <div class="col-md-3">
+                            <input type="datetime-local" id="task-date" class="form-control">
+
+                        </div>
+
+                        <div class="col-md-3">
+                            <select name="Priority" id="task-priority" class="form-select">
+                                <option value="low">Low priority</option>
+                                <option value="medium">Medium priority</option>
+                                <option value="high"> High priority</option>
+                            </select>
+
+                        </div>
+
+                        <div class="col-md-2">
+                            <button class="btn-task btn-info form-control" id="addbutton">  Add task</button>
+
+                        </div>
+                </div>
+
+            <div class="col-md-12 note-section pb-3">
+                <textarea name="notes" id="task-notes" placeholder="Enter some notes" class="form-control" rows="1"></textarea>
+
+            </div>
+        </div>
+
+        </div>
+
+
+<div class="container">
+
+            <div class="row  justify-content-between">
+                <div class="col-md-7 task-list-container mt-4 " id="task-list-container">
+                    <h3 class="text-info text-center pt-2">Task-list 📜</h3>
+                <hr>
+            </div>
+
+
+
+            <div class="col-md-4 completed-task-container mt-4" id="completed-task-container">
+                <h3 class="text-success text-center pt-2">Completed ✅</h3>
+                    <hr>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<script>
+    const addButton = document.getElementById('addbutton');
+    const pendingContainer = document.getElementById('task-list-container');
+    const completedContainer = document.getElementById('completed-task-container');
+
+    const taskNameInput = document.getElementById('task-text');
+    const taskDateInput = document.getElementById('task-date');
+    const taskPriorityInput = document.getElementById('task-priority');
+    const taskNotesInput = document.getElementById('task-notes');
+
+// Clean, small SVG Icons
+const icons = {
+    check: '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"></path></svg>',
+    edit: '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>',
+    trash: '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>'
+};
+
+document.addEventListener('DOMContentLoaded', renderTasks);
+
+// Keyboard Support
+[taskNameInput, taskDateInput, taskNotesInput].forEach(input => {
+    input.addEventListener('keypress', (e) => { if (e.key === 'Enter') addButton.click(); });
+});
+
+addButton.addEventListener('click', function() {
+    const name = taskNameInput.value.trim();
+    if (!name) return alert('Please enter a task name.');
+
+    const task = {
+        id: Date.now(),
+        name: name,
+        date: taskDateInput.value,
+        priority: taskPriorityInput.value,
+        notes: taskNotesInput.value,
+        completed: false
+    };
+
+    const tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+    tasks.push(task);
+    localStorage.setItem('tasks', JSON.stringify(tasks));
+    
+    renderTasks();
+    taskNameInput.value = '';
+    taskDateInput.value = '';
+    taskNotesInput.value = '';
+});
+
+function renderTasks() {
+    document.querySelectorAll('.task-card-item').forEach(el => el.remove());
+    const tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+
+    tasks.forEach(task => {
+        const div = document.createElement('div');
+        div.className = 'task-card-item card mb-2 border-0 shadow-sm overflow-hidden';
+        
+        // Map priority to your CSS Variables
+        let prioColor = `var(--${task.priority}-prio)`;
+
+        div.innerHTML = `
+            <div class="d-flex align-items-stretch" style="min-height: 60px;">
+                <div style="width: 10px; background-color: ${prioColor};"></div>
+                
+                <div class="card-body py-2 px-3 d-flex justify-content-between align-items-center w-100">
+                    <div class="text-truncate">
+                        <h6 class="mb-0 ${task.completed ? 'text-decoration-line-through text-muted' : ''}">${task.name}</h6>
+                        <small class="text-secondary" style="font-size: 0.7rem;">
+                            ${task.date ? task.date.replace('T', ' ') : 'No date'} 
+                            ${task.notes ? `| ${task.notes}` : ''}
+                        </small>
+                    </div>
+                    <div class="d-flex gap-1 ms-2">
+                        <button class="btn action-btn btn-success" onclick="toggleStatus(${task.id})">${icons.check}</button>
+                        <button class="btn action-btn btn-primary" onclick="editTask(${task.id})">${icons.edit}</button>
+                        <button class="btn action-btn btn-danger" onclick="deleteTask(${task.id})">${icons.trash}</button>
+                    </div>
+                </div>
+            </div>
+            <style>
+                .task-card-item { border-radius: 12px !important; }
+                .action-btn {
+                    width: 32px;
+                    height: 32px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    border-radius: 10px !important;
+                    padding: 0;
+                    border: none;
+                    transition: transform 0.1s;
+                }
+                .action-btn:hover { transform: scale(1.1); }
+                .task-card-item:hover { background-color: #fcfcfc; }
+            </style>
+        `;
+
+        if (task.completed) {
+            completedContainer.appendChild(div);
+        } else {
+            pendingContainer.appendChild(div);
+        }
+    });
+}
+
+window.toggleStatus = (id) => {
+    let tasks = JSON.parse(localStorage.getItem('tasks'));
+    const task = tasks.find(t => t.id === id);
+    task.completed = !task.completed;
+    localStorage.setItem('tasks', JSON.stringify(tasks));
+    renderTasks();
+};
+
+window.deleteTask = (id) => {
+    let tasks = JSON.parse(localStorage.getItem('tasks'));
+    tasks = tasks.filter(t => t.id !== id);
+    localStorage.setItem('tasks', JSON.stringify(tasks));
+    renderTasks();
+};
+
+window.editTask = (id) => {
+    let tasks = JSON.parse(localStorage.getItem('tasks'));
+    const task = tasks.find(t => t.id === id);
+    const newName = prompt("Edit task:", task.name);
+    if (newName) {
+        task.name = newName;
+        localStorage.setItem('tasks', JSON.stringify(tasks));
+        renderTasks();
+    }
+};
+const handleEnterKey = (event) => {
+    if (event.key === "Enter") {
+        event.preventDefault(); // Prevents accidental form submissions or page reloads
+        AddButton.click();      // Simulates a click on your 'Add task' button
+    }
+};
+
+// Apply the listener to your input fields
+TaskName.addEventListener("keyup", handleEnterKey);
+TaskDate.addEventListener("keyup", handleEnterKey);
+TaskPriority.addEventListener("keyup", handleEnterKey);
+Tasknotes.addEventListener("keyup", handleEnterKey);
+    </script>
+
+    <script src="./JS/jquery.slim.min.js"></script>
+    <script src="./JS/bootstrap.bundle.min.js"></script>
+</body>
+</html>
